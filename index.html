@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DCLunatics</title>
+<meta name="claude:search" content="A small shared trip app for a group going on a weekend cruise. Friends chat in a live group thread, add plans to each day of the sailing, and post meetups others can join. It looks like a sea-blue ship's daily planner with coral accents and a wave line. Also called a group trip planner, cruise group chat, or travel squad board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: breezy, friendly, practical — a group of friends at sea
+   IDEA: a ship's daily planner card slipped under the cabin door
+   PICTURE: the live chat itself, under a sea band with a wave line
+   COLOUR and TYPE: sea teal ground, white cards, coral accent; Archivo
+   LAYOUT: band header, tab row, one working panel at a time, 720px column */
+:root{color-scheme:light dark;--sea:light-dark(#0b6e7f,#063f49);--bg:light-dark(#eef7f8,#04262c);--card:light-dark(#fff,#0b3a42);--ink:light-dark(#0d2a30,#e6f4f5);--mute:light-dark(#557378,#9cc1c6);--line:light-dark(#d3e6e8,#14515b);--coral:#ff6b57;--mine:light-dark(#0b6e7f,#1b8fa2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.hero{background:var(--sea);color:#fff;padding:26px 0 0;position:relative}
+.hero h1{margin:0;font-size:clamp(32px,7vw,44px);line-height:1.05;font-weight:800;text-wrap:balance}
+.hero p{margin:6px 0 0;color:#cfeef2}
+.wave{display:block;width:100%;height:28px;margin-top:18px}
+.tabs{display:flex;gap:6px;margin:-4px 0 14px;flex-wrap:wrap}
+.tabs a{flex:1;text-align:center;padding:11px 8px;border-radius:12px;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);font-weight:600;min-height:44px}
+.tabs a[aria-current=page]{background:var(--coral);border-color:var(--coral);color:#fff}
+.note{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--mute);margin-bottom:12px}
+</style>
+<header class="hero"><div class="wrap">
+<h1>DCLunatics</h1>
+<p>4 sailors · Fri Dec 11 – Sun Dec 13 · Port Canaveral, Nassau, Castaway Cay</p>
+</div>
+<svg class="wave" viewBox="0 0 400 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14 Q25 0 50 14 T100 14 T150 14 T200 14 T250 14 T300 14 T350 14 T400 14 V28 H0Z" fill="var(--bg)"/></svg>
+</header>
+<main class="wrap">
+<nav class="tabs"><a href="#chat" data-t="chat">Chat</a><a href="#plan" data-t="plan">Plan</a><a href="#meetups" data-t="meetups">Meetups</a></nav>
+<div id="status" class="note">Connecting…</div>
+
+<style>
+.panel{display:none}.panel.on{display:block}
+#feed{background:var(--card);border:1px solid var(--line);border-radius:16px;height:min(60vh,520px);overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:82%;align-self:flex-start}
+.msg .b{background:var(--bg);border:1px solid var(--line);padding:8px 12px;border-radius:14px 14px 14px 4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end}.msg.me .b{background:var(--mine);border-color:var(--mine);color:#fff;border-radius:14px 14px 4px 14px}
+.msg .m{font-size:13px;color:var(--mute);margin:0 4px 2px}.msg.me .m{text-align:right}
+.empty{margin:auto;color:var(--mute);text-align:center}
+.send{display:flex;gap:8px;margin:10px 0 28px}
+.send input,.f input,.f select{flex:1;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);min-height:44px}
+.btn{background:var(--coral);color:#fff;border:0;border-radius:12px;padding:0 18px;font-weight:600;min-height:44px}
+</style>
+<section id="chat" class="panel">
+<div id="feed"><div class="empty">No messages yet. Say ahoy.</div></div>
+<form class="send" id="sendF"><input id="msgIn" maxlength="1000" placeholder="Message the squad" autocomplete="off"><button class="btn">Send</button></form>
+</section>
+
+<style>
+.day{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.day h2{margin:0;font-size:20px}.day .sub{color:var(--mute);font-size:14px}
+.item{display:flex;gap:12px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)}
+.item:first-of-type{margin-top:8px}
+.item .tm{flex:none;width:5.5em;font-weight:600;white-space:nowrap;color:var(--sea)}
+:root[data-theme=dark] .item .tm{color:#7fd3df}
+.item .tx{flex:1;overflow-wrap:anywhere}.item .who{display:block;font-size:13px;color:var(--mute)}
+.x{flex:none;background:none;border:0;color:var(--mute);min-width:44px;min-height:36px;font-size:18px}
+.f{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 28px}.f input,.f select{flex:1 1 140px}
+.f h3{width:100%;margin:8px 0 0;font-size:16px}
+</style>
+<section id="plan" class="panel">
+<div id="days"></div>
+<form class="f" id="planF"><h3>Add to the plan</h3>
+<select id="pDay"></select><input id="pTime" placeholder="Time (e.g. 6:30 pm)" maxlength="20"><input id="pTx" placeholder="What (dinner, excursion…)" maxlength="200" required style="flex-basis:100%"><button class="btn">Add</button></form>
+</section>
+
+<style>
+.mu{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--coral);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.mu b{font-size:18px}.mu .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.mu .goers{color:var(--mute);font-size:14px;flex:1}
+.in{background:none;border:2px solid var(--coral);color:var(--coral);border-radius:999px;padding:6px 14px;font-weight:600;min-height:40px}
+.in.on{background:var(--coral);color:#fff}
+</style>
+<section id="meetups" class="panel">
+<div id="mus"></div>
+<form class="f" id="muF"><h3>Post a meetup</h3>
+<input id="mWhere" placeholder="Where (deck, bar, pool…)" maxlength="80" required><input id="mWhen" placeholder="When" maxlength="40" required><input id="mNote" placeholder="Note (optional)" maxlength="200" style="flex-basis:100%"><button class="btn">Post</button></form>
+</section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYS=[{k:'fri',d:'Fri Dec 11',p:'Port Canaveral',t:'Boarding day'},{k:'sat',d:'Sat Dec 12',p:'Nassau',t:'Port day'},{k:'sun',d:'Sun Dec 13',p:'Castaway Cay',t:'Island day'}];
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+let db=null,user=null,me=null,msgs=[],plan=[],mus=[];
+const status=(t)=>{const s=$('#status');if(t){s.textContent=t;s.style.display=''}else s.style.display='none'};
+
+function route(){const t=(location.hash.slice(1)||'chat');const ok=['chat','plan','meetups'].includes(t)?t:'chat';
+ document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===ok));
+ document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.t===ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(ok==='chat'){const f=$('#feed');f.scrollTop=f.scrollHeight}}
+addEventListener('hashchange',route);route();
+
+$('#pDay').innerHTML=DAYS.map(d=>`<option value="${d.k}">${esc(d.d)} · ${esc(d.p)}</option>`).join('');
+
+async function names(ids){const out={};const u=[...new Set(ids.filter(Boolean))];let ps={};
+ try{if(user&&u.length)ps=await user.profiles(u)||{}}catch(e){}
+ for(const i of u)out[i]=i===me?'You':(ps[i]&&ps[i].name)||'Someone';return out}
+const fmt=ms=>new Date(ms).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'});
+
+async function drawChat(){const f=$('#feed');const atBottom=f.scrollHeight-f.scrollTop-f.clientHeight<80;
+ if(!msgs.length){f.innerHTML='<div class="empty">No messages yet. Say ahoy.</div>';return}
+ const n=await names(msgs.map(m=>m.by));
+ f.innerHTML=msgs.map(m=>`<div class="msg${m.by===me?' me':''}"><div class="m">${esc(n[m.by])} · ${esc(fmt(m.at))}</div><div class="b">${esc(m.text)}</div></div>`).join('');
+ if(atBottom||msgs[msgs.length-1]?.by===me)f.scrollTop=f.scrollHeight}
+
+async function drawPlan(){const n=await names(plan.map(p=>p.by));
+ $('#days').innerHTML=DAYS.map(d=>{const its=plan.filter(p=>p.day===d.k).sort((a,b)=>(a.sort||0)-(b.sort||0)||a.at-b.at);
+  return `<div class="day"><h2>${esc(d.d)} · ${esc(d.p)}</h2><div class="sub">${esc(d.t)}</div>${its.length?its.map(p=>`<div class="item"><span class="tm">${esc(p.time||'Anytime')}</span><span class="tx">${esc(p.text)}<span class="who">added by ${esc(n[p.by])}</span></span><button class="x" data-del="plan/${esc(p.id)}" aria-label="Remove">×</button></div>`).join(''):'<div class="sub" style="margin-top:8px">Nothing planned yet.</div>'}</div>`}).join('')}
+
+async function drawMus(){const ids=mus.flatMap(m=>[m.by,...(m.going||[])]);const n=await names(ids);
+ const list=[...mus].sort((a,b)=>b.at-a.at);
+ $('#mus').innerHTML=list.length?list.map(m=>{const g=m.going||[];const mine=g.includes(me);
+  return `<div class="mu"><b>${esc(m.where)}</b> · ${esc(m.when)}${m.note?`<div>${esc(m.note)}</div>`:''}<div class="row"><span class="goers">${g.length?esc(g.map(i=>n[i]).join(', '))+' in':'No one yet'} · posted by ${esc(n[m.by])}</span><button class="in${mine?' on':''}" data-go="${esc(m.id)}">${mine?"I'm in ✓":"I'm in"}</button><button class="x" data-del="meetups/${esc(m.id)}" aria-label="Remove">×</button></div></div>`}).join('')
+  :'<div class="note">No meetups yet. Post one: "Pool deck, 2 pm".</div>'}
+
+document.addEventListener('click',async e=>{const d=e.target.closest('[data-del]');const g=e.target.closest('[data-go]');
+ if(!db)return;
+ try{if(d){await db.doc(d.dataset.del).delete()}
+ if(g){const m=mus.find(x=>x.id===g.dataset.go);if(!m)return;const set=new Set(m.going||[]);set.has(me)?set.delete(me):set.add(me);await db.doc('meetups/'+m.id).update({going:[...set]})}}
+ catch(err){status("Couldn't save that. Check your connection and try again.")}});
+
+$('#sendF').addEventListener('submit',async e=>{e.preventDefault();const i=$('#msgIn');const t=i.value.trim();if(!t||!db)return;
+ i.value='';try{await db.doc('msgs/'+newId()).set({by:me,text:t,at:Date.now()})}catch(err){i.value=t;status("Message didn't send. Wi-Fi may be down — try again.")}});
+$('#planF').addEventListener('submit',async e=>{e.preventDefault();if(!db)return;const tx=$('#pTx').value.trim();if(!tx)return;
+ try{await db.doc('plan/'+newId()).set({by:me,day:$('#pDay').value,time:$('#pTime').value.trim(),text:tx,at:Date.now()});$('#pTx').value='';$('#pTime').value=''}catch(err){status("Couldn't add that. Try again.")}});
+$('#muF').addEventListener('submit',async e=>{e.preventDefault();if(!db)return;const w=$('#mWhere').value.trim(),wh=$('#mWhen').value.trim();if(!w||!wh)return;
+ try{await db.doc('meetups/'+newId()).set({by:me,where:w,when:wh,note:$('#mNote').value.trim(),going:[me],at:Date.now()});['#mWhere','#mWhen','#mNote'].forEach(s=>$(s).value='')}catch(err){status("Couldn't post that. Try again.")}});
+
+const rows=s=>s.docs.map(d=>({id:d.id,...d.data()}));
+(async()=>{
+ if(!window.claude||!window.claude.use){status('Open this page from its Claude link to chat with the squad.');return}
+ const timer=setTimeout(()=>status('Still connecting… ship Wi-Fi can be slow.'),10000);
+ db=await claude.use('db');user=await claude.use('user');
+ if(!db){clearTimeout(timer);status('Sign in to Claude to join the chat.');return}
+ try{me=user?await user.id():null}catch(e){}
+ let first=true;const done=()=>{if(first){first=false;clearTimeout(timer);status('')}};
+ const err=()=>{clearTimeout(timer);status("Can't reach the squad right now. Check Wi-Fi; it'll reconnect.")};
+ db.collection('msgs').orderBy('at','desc').limit(200).onSnapshot(s=>{done();msgs=rows(s).reverse();drawChat()},err);
+ db.collection('plan').onSnapshot(s=>{done();plan=rows(s);drawPlan()},err);
+ db.collection('meetups').onSnapshot(s=>{done();mus=rows(s);drawMus()},err);
+})();
+drawPlan();drawMus();
+}
+</script>
+</body></html>
