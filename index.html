@@ -12,14 +12,14 @@
 /* VOICE: breezy, friendly, practical — a group of friends at sea
    IDEA: a ship's daily planner card slipped under the cabin door
    PICTURE: the live chat itself, under a sea band with a wave line
-   COLOUR and TYPE: sea teal ground, white cards, coral accent; Archivo
+   COLOUR and TYPE: navy hull, light-blue sky, red funnel and yellow trim accents; Archivo
    LAYOUT: band header, tab row, one working panel at a time, 720px column */
-:root{color-scheme:light dark;--sea:light-dark(#0b6e7f,#063f49);--bg:light-dark(#eef7f8,#04262c);--card:light-dark(#fff,#0b3a42);--ink:light-dark(#0d2a30,#e6f4f5);--mute:light-dark(#557378,#9cc1c6);--line:light-dark(#d3e6e8,#14515b);--coral:#ff6b57;--mine:light-dark(#0b6e7f,#1b8fa2)}
+:root{color-scheme:light dark;--sea:light-dark(#0d2a5c,#081a3d);--bg:light-dark(#e6f1fb,#061430);--card:light-dark(#fff,#0e2550);--ink:light-dark(#0b1d3f,#e8f1fb);--mute:light-dark(#4f6488,#9db4d6);--line:light-dark(#c6daf0,#1d3a6e);--coral:#d62828;--gold:#ffcc2e;--sky:light-dark(#8ecbff,#5aa9e6);--mine:light-dark(#bfe0fb,#5aa9e6)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
-button{cursor:pointer}:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .wrap{max-width:720px;margin:0 auto;padding:0 max(4vw,14px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -27,11 +27,12 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--coral);outline-offs
 <style>
 .hero{background:var(--sea);color:#fff;padding:26px 0 0;position:relative}
 .hero .top{display:flex;align-items:center;gap:12px}.hero .top div{flex:1}
-.wx{flex:none;display:flex;align-items:center;gap:8px;background:#fff;color:#0b6e7f;text-decoration:none;font-weight:700;border-radius:14px;padding:6px 14px 6px 6px;min-height:48px;box-shadow:0 3px 8px rgba(0,0,0,.25)}
+.wx{flex:none;display:flex;align-items:center;gap:8px;background:#fff;color:#0d2a5c;text-decoration:none;font-weight:700;border-radius:14px;padding:6px 14px 6px 6px;min-height:48px;box-shadow:0 3px 8px rgba(0,0,0,.25)}
 .wx img{width:36px;height:36px;border-radius:9px}
 .hero h1{margin:0;font-size:clamp(32px,7vw,44px);line-height:1.05;font-weight:800;text-wrap:balance}
-.hero p{margin:6px 0 0;color:#cfeef2}
-.wave{display:block;width:100%;height:28px;margin-top:18px}
+.hero p{margin:6px 0 0;color:#cfe3ff}
+.trim{height:11px;margin-top:18px;background:linear-gradient(var(--gold) 0 4px,transparent 4px 7px,var(--coral) 7px 11px)}
+.wave{display:block;width:100%;height:28px;margin-top:6px}
 .tabs{display:flex;gap:6px;margin:-4px 0 14px;flex-wrap:wrap}
 .tabs a{flex:1;text-align:center;padding:11px 8px;border-radius:12px;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);font-weight:600;min-height:44px}
 .tabs a[aria-current=page]{background:var(--coral);border-color:var(--coral);color:#fff}
@@ -42,6 +43,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--coral);outline-offs
 <p>4 sailors · Fri Dec 11 – Sun Dec 13 · Port Canaveral, Nassau, Castaway Cay</p><div class="me-row">Aboard as <b id="meName"></b> <button type="button" id="rename">change</button></div></div>
 <a class="wx" href="weather.html" aria-label="Weather forecast"><img src="apple-touch-icon.png" alt="">Weather</a></div>
 </div>
+<div class="trim"></div>
 <svg class="wave" viewBox="0 0 400 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14 Q25 0 50 14 T100 14 T150 14 T200 14 T250 14 T300 14 T350 14 T400 14 V28 H0Z" fill="var(--bg)"/></svg>
 </header>
 <main class="wrap">
@@ -53,7 +55,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--coral);outline-offs
 #feed{background:var(--card);border:1px solid var(--line);border-radius:16px;height:min(60vh,520px);overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
 .msg{max-width:82%;align-self:flex-start}
 .msg .b{background:var(--bg);border:1px solid var(--line);padding:8px 12px;border-radius:14px 14px 14px 4px;white-space:pre-wrap;overflow-wrap:anywhere}
-.msg.me{align-self:flex-end}.msg.me .b{background:var(--mine);border-color:var(--mine);color:#fff;border-radius:14px 14px 4px 14px}
+.msg.me{align-self:flex-end}.msg.me .b{background:var(--mine);border-color:var(--mine);color:#0b1d3f;border-radius:14px 14px 4px 14px}
 .msg .m{font-size:13px;color:var(--mute);margin:0 4px 2px}.msg.me .m{text-align:right}
 .empty{margin:auto;color:var(--mute);text-align:center}
 .send{display:flex;gap:8px;margin:10px 0 28px}
@@ -67,11 +69,10 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--coral);outline-offs
 
 <style>
 .day{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
-.day h2{margin:0;font-size:20px}.day .sub{color:var(--mute);font-size:14px}
+.day{border-top:4px solid var(--sky)}.day h2{margin:0;font-size:20px}.day .sub{color:var(--mute);font-size:14px}
 .item{display:flex;gap:12px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)}
 .item:first-of-type{margin-top:8px}
-.item .tm{flex:none;width:5.5em;font-weight:600;white-space:nowrap;color:var(--sea)}
-:root[data-theme=dark] .item .tm{color:#7fd3df}
+.item .tm{flex:none;width:5.5em;font-weight:600;white-space:nowrap;color:light-dark(#1f5fa8,#8ecbff)}
 .item .tx{flex:1;overflow-wrap:anywhere}.item .who{display:block;font-size:13px;color:var(--mute)}
 .x{flex:none;background:none;border:0;color:var(--mute);min-width:44px;min-height:36px;font-size:18px}
 .f{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 28px}.f input,.f select{flex:1 1 140px}
@@ -84,7 +85,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--coral);outline-offs
 </section>
 
 <style>
-.mu{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--coral);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.mu{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:14px;padding:12px 14px;margin-bottom:10px}
 .mu b{font-size:18px}.mu .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .mu .goers{color:var(--mute);font-size:14px;flex:1}
 .in{background:none;border:2px solid var(--coral);color:var(--coral);border-radius:999px;padding:6px 14px;font-weight:600;min-height:40px}
@@ -104,7 +105,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--coral);outline-offs
 #gate h2{margin:0;font-size:26px}#gate p{margin:0;color:var(--mute);font-size:14px}
 #gate input{padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);min-height:44px}
 #gate .err{color:var(--coral);font-weight:600;min-height:1.2em}
-.me-row{font-size:13px;color:#cfeef2;margin-top:4px}.me-row button{background:none;border:0;color:#fff;text-decoration:underline;padding:4px;min-height:32px}
+.me-row{font-size:13px;color:#cfe3ff;margin-top:4px}.me-row button{background:none;border:0;color:#fff;text-decoration:underline;padding:4px;min-height:32px}
 </style>
 <div id="gate"><form id="gateF">
 <img src="apple-touch-icon.png" alt="" width="56" height="56" style="border-radius:14px">
