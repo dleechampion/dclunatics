@@ -3,7 +3,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DCLunatics</title>
-<meta name="claude:search" content="A small shared trip app for a group going on a weekend cruise. Friends chat in a live group thread, add plans to each day of the sailing, and post meetups others can join. It looks like a sea-blue ship's daily planner with coral accents and a wave line. Also called a group trip planner, cruise group chat, or travel squad board.">
+<meta name="claude:search" content="A small shared trip app for a group going on a weekend cruise. Friends chat in a live group thread, add plans to each day of the sailing, and post meetups others can join, with a Weather button that opens the port-by-port forecast. It looks like a sea-blue ship's daily planner with coral accents and a wave line. Also called a group trip planner, cruise group chat, or travel squad board.">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<meta name="apple-mobile-web-app-title" content="DCLunatics">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -24,6 +27,9 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--coral);outline-offs
 
 <style>
 .hero{background:var(--sea);color:#fff;padding:26px 0 0;position:relative}
+.hero .top{display:flex;align-items:center;gap:12px}.hero .top div{flex:1}
+.wx{flex:none;display:flex;align-items:center;gap:8px;background:#fff;color:#0b6e7f;text-decoration:none;font-weight:700;border-radius:14px;padding:6px 14px 6px 6px;min-height:48px;box-shadow:0 3px 8px rgba(0,0,0,.25)}
+.wx img{width:36px;height:36px;border-radius:9px}
 .hero h1{margin:0;font-size:clamp(32px,7vw,44px);line-height:1.05;font-weight:800;text-wrap:balance}
 .hero p{margin:6px 0 0;color:#cfeef2}
 .wave{display:block;width:100%;height:28px;margin-top:18px}
@@ -33,8 +39,9 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--coral);outline-offs
 .note{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--mute);margin-bottom:12px}
 </style>
 <header class="hero"><div class="wrap">
-<h1>DCLunatics</h1>
-<p>4 sailors · Fri Dec 11 – Sun Dec 13 · Port Canaveral, Nassau, Castaway Cay</p>
+<div class="top"><div><h1>DCLunatics</h1>
+<p>4 sailors · Fri Dec 11 – Sun Dec 13 · Port Canaveral, Nassau, Castaway Cay</p></div>
+<a class="wx" href="weather.html" aria-label="Weather forecast"><img src="apple-touch-icon.png" alt="">Weather</a></div>
 </div>
 <svg class="wave" viewBox="0 0 400 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14 Q25 0 50 14 T100 14 T150 14 T200 14 T250 14 T300 14 T350 14 T400 14 V28 H0Z" fill="var(--bg)"/></svg>
 </header>
