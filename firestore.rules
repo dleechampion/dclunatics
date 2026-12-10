@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Only someone who knows the squad passcode (the {code} path segment) can read or write.
+    // Listing /squads is not allowed, so the passcode can't be discovered.
+    match /squads/{code}/{coll}/{id} {
+      allow read, write: if code.size() >= 8 && coll in ['msgs', 'plan', 'meetups'];
+    }
+  }
+}

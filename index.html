@@ -3,7 +3,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DCLunatics</title>
-<meta name="claude:search" content="A small shared trip app for a group going on a weekend cruise. Friends chat in a live group thread, add plans to each day of the sailing, and post meetups others can join, with a Weather button that links to the port-by-port forecast. It looks like a sea-blue ship's daily planner with coral accents and a wave line. Also called a group trip planner, cruise group chat, or travel squad board.">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon.png">
 <meta name="apple-mobile-web-app-title" content="DCLunatics">
@@ -40,8 +39,8 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--coral);outline-offs
 </style>
 <header class="hero"><div class="wrap">
 <div class="top"><div><h1>DCLunatics</h1>
-<p>4 sailors · Fri Dec 11 – Sun Dec 13 · Port Canaveral, Nassau, Castaway Cay</p></div>
-<a class="wx" href="https://claude.ai/artifact/LxrG1JqJiWECYN4fnAnN5c" target="_blank" rel="noopener" aria-label="Weather forecast"><img src="apple-touch-icon.png" alt="">Weather</a></div>
+<p>4 sailors · Fri Dec 11 – Sun Dec 13 · Port Canaveral, Nassau, Castaway Cay</p><div class="me-row">Aboard as <b id="meName"></b> <button type="button" id="rename">change</button></div></div>
+<a class="wx" href="weather.html" aria-label="Weather forecast"><img src="apple-touch-icon.png" alt="">Weather</a></div>
 </div>
 <svg class="wave" viewBox="0 0 400 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14 Q25 0 50 14 T100 14 T150 14 T200 14 T250 14 T300 14 T350 14 T400 14 V28 H0Z" fill="var(--bg)"/></svg>
 </header>
@@ -98,71 +97,98 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--coral);outline-offs
 </section>
 </main>
 
-<script>
-{
+<style>
+#gate{position:fixed;inset:0;background:var(--sea);display:none;place-items:center;padding:20px;z-index:10}
+#gate.on{display:grid}
+#gate form{background:var(--card);border-radius:18px;padding:22px;width:min(380px,100%);display:grid;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#gate h2{margin:0;font-size:26px}#gate p{margin:0;color:var(--mute);font-size:14px}
+#gate input{padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);min-height:44px}
+#gate .err{color:var(--coral);font-weight:600;min-height:1.2em}
+.me-row{font-size:13px;color:#cfeef2;margin-top:4px}.me-row button{background:none;border:0;color:#fff;text-decoration:underline;padding:4px;min-height:32px}
+</style>
+<div id="gate"><form id="gateF">
+<img src="apple-touch-icon.png" alt="" width="56" height="56" style="border-radius:14px">
+<h2>Join DCLunatics</h2><p>Enter the squad passcode and the name the others will see.</p>
+<input id="gCode" placeholder="Squad passcode" autocomplete="off" autocapitalize="none" required>
+<input id="gName" placeholder="Your name" maxlength="30" required>
+<div class="err" id="gErr"></div>
+<button class="btn">Come aboard</button>
+</form></div>
+
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {initializeFirestore,persistentLocalCache,collection,doc,setDoc,deleteDoc,updateDoc,onSnapshot,query,orderBy,limit,arrayUnion,arrayRemove} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+const cfg={apiKey:"AIzaSyDGORrBnyvp05_XBiw2wycCY7zSUpi6N3E",authDomain:"dclunatics.firebaseapp.com",projectId:"dclunatics",storageBucket:"dclunatics.firebasestorage.app",messagingSenderId:"444819259746",appId:"1:444819259746:web:18ca847c58f48cfd722c3b"};
+let fs;
+try{fs=initializeFirestore(initializeApp(cfg),{localCache:persistentLocalCache()})}catch(e){fs=initializeFirestore(initializeApp(cfg,'b'),{})}
+
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const DAYS=[{k:'fri',d:'Fri Dec 11',p:'Port Canaveral',t:'Boarding day'},{k:'sat',d:'Sat Dec 12',p:'Nassau',t:'Port day'},{k:'sun',d:'Sun Dec 13',p:'Castaway Cay',t:'Island day'}];
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-let db=null,user=null,me=null,msgs=[],plan=[],mus=[];
-const status=(t)=>{const s=$('#status');if(t){s.textContent=t;s.style.display=''}else s.style.display='none'};
+let me=store.get('dcl-id');if(!me){me=newId();store.set('dcl-id',me)}
+let code=null,myName='',msgs=[],plan=[],mus=[],unsubs=[];
+const status=t=>{const s=$('#status');if(t){s.textContent=t;s.style.display=''}else s.style.display='none'};
+const col=c=>collection(fs,'squads',code,c);
+const ref=(c,id)=>doc(fs,'squads',code,c,id);
+const nm=(id,n)=>id===me?'You':(n||'Someone');
 
-function route(){const t=(location.hash.slice(1)||'chat');const ok=['chat','plan','meetups'].includes(t)?t:'chat';
+function route(){const t=location.hash.slice(1)||'chat';const ok=['chat','plan','meetups'].includes(t)?t:'chat';
  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===ok));
  document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.t===ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  if(ok==='chat'){const f=$('#feed');f.scrollTop=f.scrollHeight}}
 addEventListener('hashchange',route);route();
-
 $('#pDay').innerHTML=DAYS.map(d=>`<option value="${d.k}">${esc(d.d)} · ${esc(d.p)}</option>`).join('');
-
-async function names(ids){const out={};const u=[...new Set(ids.filter(Boolean))];let ps={};
- try{if(user&&u.length)ps=await user.profiles(u)||{}}catch(e){}
- for(const i of u)out[i]=i===me?'You':(ps[i]&&ps[i].name)||'Someone';return out}
 const fmt=ms=>new Date(ms).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'});
 
-async function drawChat(){const f=$('#feed');const atBottom=f.scrollHeight-f.scrollTop-f.clientHeight<80;
+function drawChat(){const f=$('#feed');const atBottom=f.scrollHeight-f.scrollTop-f.clientHeight<80;
  if(!msgs.length){f.innerHTML='<div class="empty">No messages yet. Say ahoy.</div>';return}
- const n=await names(msgs.map(m=>m.by));
- f.innerHTML=msgs.map(m=>`<div class="msg${m.by===me?' me':''}"><div class="m">${esc(n[m.by])} · ${esc(fmt(m.at))}</div><div class="b">${esc(m.text)}</div></div>`).join('');
+ f.innerHTML=msgs.map(m=>`<div class="msg${m.by===me?' me':''}"><div class="m">${esc(nm(m.by,m.name))} · ${esc(fmt(m.at))}</div><div class="b">${esc(m.text)}</div></div>`).join('');
  if(atBottom||msgs[msgs.length-1]?.by===me)f.scrollTop=f.scrollHeight}
-
-async function drawPlan(){const n=await names(plan.map(p=>p.by));
- $('#days').innerHTML=DAYS.map(d=>{const its=plan.filter(p=>p.day===d.k).sort((a,b)=>(a.sort||0)-(b.sort||0)||a.at-b.at);
-  return `<div class="day"><h2>${esc(d.d)} · ${esc(d.p)}</h2><div class="sub">${esc(d.t)}</div>${its.length?its.map(p=>`<div class="item"><span class="tm">${esc(p.time||'Anytime')}</span><span class="tx">${esc(p.text)}<span class="who">added by ${esc(n[p.by])}</span></span><button class="x" data-del="plan/${esc(p.id)}" aria-label="Remove">×</button></div>`).join(''):'<div class="sub" style="margin-top:8px">Nothing planned yet.</div>'}</div>`}).join('')}
-
-async function drawMus(){const ids=mus.flatMap(m=>[m.by,...(m.going||[])]);const n=await names(ids);
- const list=[...mus].sort((a,b)=>b.at-a.at);
- $('#mus').innerHTML=list.length?list.map(m=>{const g=m.going||[];const mine=g.includes(me);
-  return `<div class="mu"><b>${esc(m.where)}</b> · ${esc(m.when)}${m.note?`<div>${esc(m.note)}</div>`:''}<div class="row"><span class="goers">${g.length?esc(g.map(i=>n[i]).join(', '))+' in':'No one yet'} · posted by ${esc(n[m.by])}</span><button class="in${mine?' on':''}" data-go="${esc(m.id)}">${mine?"I'm in ✓":"I'm in"}</button><button class="x" data-del="meetups/${esc(m.id)}" aria-label="Remove">×</button></div></div>`}).join('')
+function drawPlan(){
+ $('#days').innerHTML=DAYS.map(d=>{const its=plan.filter(p=>p.day===d.k).sort((a,b)=>a.at-b.at);
+  return `<div class="day"><h2>${esc(d.d)} · ${esc(d.p)}</h2><div class="sub">${esc(d.t)}</div>${its.length?its.map(p=>`<div class="item"><span class="tm">${esc(p.time||'Anytime')}</span><span class="tx">${esc(p.text)}<span class="who">added by ${esc(nm(p.by,p.name))}</span></span><button class="x" data-del="plan/${esc(p.id)}" aria-label="Remove">×</button></div>`).join(''):'<div class="sub" style="margin-top:8px">Nothing planned yet.</div>'}</div>`}).join('')}
+function drawMus(){const list=[...mus].sort((a,b)=>b.at-a.at);
+ $('#mus').innerHTML=list.length?list.map(m=>{const g=m.going||[];const mine=g.some(x=>x.id===me);
+  return `<div class="mu"><b>${esc(m.where)}</b> · ${esc(m.when)}${m.note?`<div>${esc(m.note)}</div>`:''}<div class="row"><span class="goers">${g.length?esc(g.map(x=>nm(x.id,x.name)).join(', '))+' in':'No one yet'} · posted by ${esc(nm(m.by,m.name))}</span><button class="in${mine?' on':''}" data-go="${esc(m.id)}">${mine?"I'm in ✓":"I'm in"}</button><button class="x" data-del="meetups/${esc(m.id)}" aria-label="Remove">×</button></div></div>`}).join('')
   :'<div class="note">No meetups yet. Post one: "Pool deck, 2 pm".</div>'}
+drawPlan();drawMus();
 
-document.addEventListener('click',async e=>{const d=e.target.closest('[data-del]');const g=e.target.closest('[data-go]');
- if(!db)return;
- try{if(d){await db.doc(d.dataset.del).delete()}
- if(g){const m=mus.find(x=>x.id===g.dataset.go);if(!m)return;const set=new Set(m.going||[]);set.has(me)?set.delete(me):set.add(me);await db.doc('meetups/'+m.id).update({going:[...set]})}}
- catch(err){status("Couldn't save that. Check your connection and try again.")}});
+const fail=t=>()=>status(t);
+document.addEventListener('click',e=>{if(!code)return;const d=e.target.closest('[data-del]'),g=e.target.closest('[data-go]');
+ if(d){const [c,id]=d.dataset.del.split('/');deleteDoc(ref(c,id)).catch(fail("Couldn't remove that."))}
+ if(g){const m=mus.find(x=>x.id===g.dataset.go);if(!m)return;const mine=(m.going||[]).find(x=>x.id===me);
+  updateDoc(ref('meetups',m.id),{going:mine?arrayRemove(mine):arrayUnion({id:me,name:myName})}).catch(fail("Couldn't save that."))}});
 
-$('#sendF').addEventListener('submit',async e=>{e.preventDefault();const i=$('#msgIn');const t=i.value.trim();if(!t||!db)return;
- i.value='';try{await db.doc('msgs/'+newId()).set({by:me,text:t,at:Date.now()})}catch(err){i.value=t;status("Message didn't send. Wi-Fi may be down — try again.")}});
-$('#planF').addEventListener('submit',async e=>{e.preventDefault();if(!db)return;const tx=$('#pTx').value.trim();if(!tx)return;
- try{await db.doc('plan/'+newId()).set({by:me,day:$('#pDay').value,time:$('#pTime').value.trim(),text:tx,at:Date.now()});$('#pTx').value='';$('#pTime').value=''}catch(err){status("Couldn't add that. Try again.")}});
-$('#muF').addEventListener('submit',async e=>{e.preventDefault();if(!db)return;const w=$('#mWhere').value.trim(),wh=$('#mWhen').value.trim();if(!w||!wh)return;
- try{await db.doc('meetups/'+newId()).set({by:me,where:w,when:wh,note:$('#mNote').value.trim(),going:[me],at:Date.now()});['#mWhere','#mWhen','#mNote'].forEach(s=>$(s).value='')}catch(err){status("Couldn't post that. Try again.")}});
+$('#sendF').addEventListener('submit',e=>{e.preventDefault();const i=$('#msgIn');const t=i.value.trim();if(!t||!code)return;i.value='';
+ setDoc(ref('msgs',newId()),{by:me,name:myName,text:t,at:Date.now()}).catch(()=>{i.value=t;status("Message didn't send. Check Wi-Fi and try again.")})});
+$('#planF').addEventListener('submit',e=>{e.preventDefault();const tx=$('#pTx').value.trim();if(!tx||!code)return;
+ setDoc(ref('plan',newId()),{by:me,name:myName,day:$('#pDay').value,time:$('#pTime').value.trim(),text:tx,at:Date.now()}).catch(fail("Couldn't add that."));$('#pTx').value='';$('#pTime').value=''});
+$('#muF').addEventListener('submit',e=>{e.preventDefault();const w=$('#mWhere').value.trim(),wh=$('#mWhen').value.trim();if(!w||!wh||!code)return;
+ setDoc(ref('meetups',newId()),{by:me,name:myName,where:w,when:wh,note:$('#mNote').value.trim(),going:[{id:me,name:myName}],at:Date.now()}).catch(fail("Couldn't post that."));['#mWhere','#mWhen','#mNote'].forEach(s=>$(s).value='')});
 
 const rows=s=>s.docs.map(d=>({id:d.id,...d.data()}));
-(async()=>{
- if(!window.claude||!window.claude.use){status('Open this page from its Claude link to chat with the squad.');return}
- const timer=setTimeout(()=>status('Still connecting… ship Wi-Fi can be slow.'),10000);
- db=await claude.use('db');user=await claude.use('user');
- if(!db){clearTimeout(timer);status('Sign in to Claude to join the chat.');return}
- try{me=user?await user.id():null}catch(e){}
- let first=true;const done=()=>{if(first){first=false;clearTimeout(timer);status('')}};
- const err=()=>{clearTimeout(timer);status("Can't reach the squad right now. Check Wi-Fi; it'll reconnect.")};
- db.collection('msgs').orderBy('at','desc').limit(200).onSnapshot(s=>{done();msgs=rows(s).reverse();drawChat()},err);
- db.collection('plan').onSnapshot(s=>{done();plan=rows(s);drawPlan()},err);
- db.collection('meetups').onSnapshot(s=>{done();mus=rows(s);drawMus()},err);
-})();
-drawPlan();drawMus();
+function join(c,n){
+ unsubs.forEach(u=>u());unsubs=[];code=c;myName=n;
+ $('#meName').textContent=n;
+ status('Connecting…');const timer=setTimeout(()=>status('Still connecting… ship Wi-Fi can be slow.'),10000);
+ let first=true;const ok=()=>{if(first){first=false;clearTimeout(timer);status('')}};
+ const bad=err=>{clearTimeout(timer);
+  if(err&&err.code==='permission-denied'){store.set('dcl-code','');code=null;$('#gErr').textContent='That passcode didn’t work.';$('#gate').classList.add('on')}
+  else status("Can't reach the squad right now. Check Wi-Fi; it'll reconnect.")};
+ unsubs.push(onSnapshot(query(col('msgs'),orderBy('at','desc'),limit(200)),s=>{ok();msgs=rows(s).reverse();drawChat()},bad));
+ unsubs.push(onSnapshot(col('plan'),s=>{ok();plan=rows(s);drawPlan()},bad));
+ unsubs.push(onSnapshot(col('meetups'),s=>{ok();mus=rows(s);drawMus()},bad));
 }
+const qp=new URLSearchParams(location.search).get('code');
+if(qp){store.set('dcl-code',qp.trim().toLowerCase());history.replaceState(null,'',location.pathname+location.hash)}
+const sc=store.get('dcl-code'),sn=store.get('dcl-name');
+if(sc&&sn)join(sc,sn);else{$('#gCode').value=sc||'';$('#gName').value=sn||'';$('#gate').classList.add('on');status('')}
+$('#gateF').addEventListener('submit',e=>{e.preventDefault();const c=$('#gCode').value.trim().toLowerCase(),n=$('#gName').value.trim();
+ if(c.length<8){$('#gErr').textContent='That passcode didn’t work.';return}if(!n)return;
+ store.set('dcl-code',c);store.set('dcl-name',n);$('#gErr').textContent='';$('#gate').classList.remove('on');join(c,n)});
+$('#rename').addEventListener('click',()=>{$('#gCode').value=code||'';$('#gName').value=myName;$('#gate').classList.add('on')});
 </script>
 </body></html>

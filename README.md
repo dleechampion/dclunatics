@@ -1,5 +1,7 @@
 # DCLunatics
 
-A small group trip app for a weekend cruise: live squad chat, a shared day-by-day plan, and meetups others can join.
+A small group trip app for a weekend cruise: squad chat, a shared day-by-day plan, meetups others can join, and a live port-by-port weather forecast.
 
-The page runs as a Claude artifact and relies on its runtime (`claude.use("db")` and `claude.use("user")`) for shared data and names. Opened anywhere else, for example on GitHub Pages, it loads but nothing saves or syncs.
+Hosted on GitHub Pages. Shared data lives in Firebase Firestore (project `dclunatics`) under `squads/<passcode>/`. The Firestore security rules are in `firestore.rules`; paste them into the Firebase console under Firestore → Rules.
+
+Open the site with `?code=<passcode>` to fill in the passcode automatically.
