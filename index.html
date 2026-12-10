@@ -34,7 +34,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--gold);outline-offse
 .trim{height:11px;margin-top:18px;background:linear-gradient(var(--gold) 0 4px,transparent 4px 7px,var(--coral) 7px 11px)}
 .wave{display:block;width:100%;height:28px;margin-top:6px}
 .tabs{display:flex;gap:6px;margin:-4px 0 14px;flex-wrap:wrap}
-.tabs a{flex:1;text-align:center;padding:11px 8px;border-radius:12px;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);font-weight:600;min-height:44px}
+.tabs a{flex:1 1 0;text-align:center;padding:11px 8px;border-radius:12px;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);font-weight:600;min-height:44px}
 .tabs a[aria-current=page]{background:var(--coral);border-color:var(--coral);color:#fff}
 .note{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--mute);margin-bottom:12px}
 </style>
@@ -47,7 +47,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--gold);outline-offse
 <svg class="wave" viewBox="0 0 400 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14 Q25 0 50 14 T100 14 T150 14 T200 14 T250 14 T300 14 T350 14 T400 14 V28 H0Z" fill="var(--bg)"/></svg>
 </header>
 <main class="wrap">
-<nav class="tabs"><a href="#chat" data-t="chat">Chat</a><a href="#plan" data-t="plan">Plan</a><a href="#meetups" data-t="meetups">Meetups</a></nav>
+<nav class="tabs"><a href="#chat" data-t="chat">Chat</a><a href="#plan" data-t="plan">Plan</a><a href="#meetups" data-t="meetups">Meetups</a><a href="#photos" data-t="photos">Photos</a></nav>
 <div id="status" class="note">Connecting…</div>
 
 <style>
@@ -96,7 +96,33 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--gold);outline-offse
 <form class="f" id="muF"><h3>Post a meetup</h3>
 <input id="mWhere" placeholder="Where (deck, bar, pool…)" maxlength="80" required><input id="mWhen" placeholder="When" maxlength="40" required><input id="mNote" placeholder="Note (optional)" maxlength="200" style="flex-basis:100%"><button class="btn">Post</button></form>
 </section>
+<style>
+.up{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.up label{flex:1 1 200px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--coral);color:#fff;font-weight:700;border-radius:12px;min-height:48px;cursor:pointer}
+.up label:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+.up input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.up input[type=text]{flex:2 1 220px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);min-height:48px}
+#prog{color:var(--mute);font-size:14px;margin:-6px 0 12px;min-height:1.2em}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:28px}
+@media(max-width:420px){#grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ph{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;border:0;padding:0;background:var(--line);border-bottom:4px solid var(--gold)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph span{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 5px;font-size:13px;color:#fff;text-align:left;background:linear-gradient(transparent,rgba(5,15,40,.8));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lb{position:fixed;inset:0;background:rgba(4,12,32,.94);display:none;flex-direction:column;z-index:9;padding:max(12px,env(safe-area-inset-top)) 12px 16px}
+#lb.on{display:flex}
+#lb .bar{display:flex;gap:8px;align-items:center;color:#fff}
+#lb .bar div{flex:1;font-size:14px;color:#cfe3ff}#lb .bar b{display:block;color:#fff;font-size:16px}
+#lb button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:12px;min-height:44px;min-width:44px;padding:0 12px;font-weight:600}
+#lb .stage{flex:1;display:grid;place-items:center;min-height:0;margin-top:10px}
+#lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+</style>
+<section id="photos" class="panel">
+<form class="up" id="upF"><label><input type="file" id="pFile" accept="image/*" multiple>＋ Add photos</label><input type="text" id="pCap" placeholder="Caption (optional)" maxlength="140"></form>
+<div id="prog"></div>
+<div id="grid"></div>
+</section>
 </main>
+<div id="lb" role="dialog" aria-modal="true" aria-label="Photo"><div class="bar"><button type="button" id="lbPrev" aria-label="Previous">‹</button><div id="lbInfo"></div><button type="button" id="lbNext" aria-label="Next">›</button><button type="button" id="lbDel" style="display:none">Delete</button><button type="button" id="lbX" aria-label="Close">✕</button></div><div class="stage"><img id="lbImg" alt=""></div></div>
 
 <style>
 #gate{position:fixed;inset:0;background:var(--sea);display:none;place-items:center;padding:20px;z-index:10}
@@ -118,7 +144,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--gold);outline-offse
 
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import {initializeFirestore,persistentLocalCache,collection,doc,setDoc,deleteDoc,updateDoc,onSnapshot,query,orderBy,limit,arrayUnion,arrayRemove} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import {initializeFirestore,persistentLocalCache,collection,doc,setDoc,getDoc,deleteDoc,updateDoc,onSnapshot,query,orderBy,limit,arrayUnion,arrayRemove,writeBatch} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const cfg={apiKey:"AIzaSyDGORrBnyvp05_XBiw2wycCY7zSUpi6N3E",authDomain:"dclunatics.firebaseapp.com",projectId:"dclunatics",storageBucket:"dclunatics.firebasestorage.app",messagingSenderId:"444819259746",appId:"1:444819259746:web:18ca847c58f48cfd722c3b"};
 let fs;
@@ -130,13 +156,13 @@ const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s
 const DAYS=[{k:'fri',d:'Fri Dec 11',p:'Port Canaveral',t:'Boarding day'},{k:'sat',d:'Sat Dec 12',p:'Nassau',t:'Port day'},{k:'sun',d:'Sun Dec 13',p:'Castaway Cay',t:'Island day'}];
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 let me=store.get('dcl-id');if(!me){me=newId();store.set('dcl-id',me)}
-let code=null,myName='',msgs=[],plan=[],mus=[],unsubs=[];
+let code=null,myName='',msgs=[],plan=[],mus=[],photos=[],unsubs=[];
 const status=t=>{const s=$('#status');if(t){s.textContent=t;s.style.display=''}else s.style.display='none'};
 const col=c=>collection(fs,'squads',code,c);
 const ref=(c,id)=>doc(fs,'squads',code,c,id);
 const nm=(id,n)=>id===me?'You':(n||'Someone');
 
-function route(){const t=location.hash.slice(1)||'chat';const ok=['chat','plan','meetups'].includes(t)?t:'chat';
+function route(){const t=location.hash.slice(1)||'chat';const ok=['chat','plan','meetups','photos'].includes(t)?t:'chat';
  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===ok));
  document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.t===ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  if(ok==='chat'){const f=$('#feed');f.scrollTop=f.scrollHeight}}
@@ -182,6 +208,7 @@ function join(c,n){
  unsubs.push(onSnapshot(query(col('msgs'),orderBy('at','desc'),limit(200)),s=>{ok();msgs=rows(s).reverse();drawChat()},bad));
  unsubs.push(onSnapshot(col('plan'),s=>{ok();plan=rows(s);drawPlan()},bad));
  unsubs.push(onSnapshot(col('meetups'),s=>{ok();mus=rows(s);drawMus()},bad));
+ unsubs.push(onSnapshot(query(col('photos'),orderBy('at','desc'),limit(150)),s=>{ok();photos=rows(s);drawPhotos()},bad));
 }
 const qp=new URLSearchParams(location.search).get('code');
 if(qp){store.set('dcl-code',qp.trim().toLowerCase());history.replaceState(null,'',location.pathname+location.hash)}
@@ -191,5 +218,40 @@ $('#gateF').addEventListener('submit',e=>{e.preventDefault();const c=$('#gCode')
  if(c.length<8){$('#gErr').textContent='That passcode didn’t work.';return}if(!n)return;
  store.set('dcl-code',c);store.set('dcl-name',n);$('#gErr').textContent='';$('#gate').classList.remove('on');join(c,n)});
 $('#rename').addEventListener('click',()=>{$('#gCode').value=code||'';$('#gName').value=myName;$('#gate').classList.add('on')});
+
+// ---- Photo wall: images are shrunk on the phone and stored in Firestore (a small thumb + a ~1280px full copy) ----
+function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{res(i)};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('bad'))};i.src=u})}
+async function shrink(src,max,q,cap){const w=src.naturalWidth||src.width,h=src.naturalHeight||src.height,k=Math.min(1,max/Math.max(w,h));
+ const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+ let d=c.toDataURL('image/jpeg',q);while(d.length>cap&&q>.35){q-=.1;d=c.toDataURL('image/jpeg',q)}return d.length>cap?null:d}
+function drawPhotos(){const g=$('#grid');
+ g.innerHTML=photos.length?photos.map((p,i)=>`<button type="button" class="ph" data-ph="${i}" aria-label="Open photo by ${esc(nm(p.by,p.name))}"><img src="${/^data:image\/jpeg;base64,/.test(p.thumb)?p.thumb:''}" alt="" loading="lazy"><span>${esc(p.caption||nm(p.by,p.name))}</span></button>`).join('')
+  :'<div class="note" style="grid-column:1/-1">No photos yet. Add the first one from the ship.</div>'}
+$('#pFile').addEventListener('change',async e=>{const files=[...e.target.files];e.target.value='';if(!files.length||!code)return;
+ const cap=$('#pCap').value.trim();let done=0,bad=0;
+ for(const f of files){$('#prog').textContent=`Uploading ${done+bad+1} of ${files.length}…`;
+  try{const img=await loadImg(f);const full=await shrink(img,1280,.75,900000),thumb=await shrink(img,360,.7,60000);URL.revokeObjectURL(img.src);
+   if(!full||!thumb)throw new Error('big');const id=newId(),b=writeBatch(fs);
+   b.set(ref('photoFull',id),{img:full});b.set(ref('photos',id),{by:me,name:myName,caption:cap,thumb,at:Date.now()});await b.commit();done++}
+  catch(err){bad++}}
+ $('#pCap').value='';$('#prog').textContent=bad?`${done} added, ${bad} couldn't be uploaded (unsupported format or no connection).`:`${done} photo${done===1?'':'s'} added.`;
+ setTimeout(()=>{$('#prog').textContent=''},5000)});
+let cur=-1;
+async function openPh(i){if(i<0||i>=photos.length)return;cur=i;const p=photos[i];
+ $('#lbInfo').innerHTML=`<b>${esc(p.caption||'Photo')}</b>${esc(nm(p.by,p.name))} · ${esc(fmt(p.at))}`;
+ $('#lbDel').style.display=p.by===me?'':'none';
+ const im=$('#lbImg');im.src=p.thumb;$('#lb').classList.add('on');
+ try{const s=await getDoc(ref('photoFull',p.id));const d=s.exists()&&s.data().img;if(cur===i&&d&&/^data:image\/jpeg;base64,/.test(d))im.src=d}catch(e){}}
+const closeLb=()=>{$('#lb').classList.remove('on');cur=-1};
+$('#grid').addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(b)openPh(+b.dataset.ph)});
+$('#lbX').addEventListener('click',closeLb);
+$('#lbPrev').addEventListener('click',()=>openPh(cur-1));$('#lbNext').addEventListener('click',()=>openPh(cur+1));
+$('#lb').addEventListener('click',e=>{if(e.target.id==='lb'||e.target.classList.contains('stage'))closeLb()});
+document.addEventListener('keydown',e=>{if(cur<0)return;if(e.key==='Escape')closeLb();if(e.key==='ArrowLeft')openPh(cur-1);if(e.key==='ArrowRight')openPh(cur+1)});
+let armed=false;$('#lbDel').addEventListener('click',async()=>{const p=photos[cur];if(!p)return;
+ if(!armed){armed=true;$('#lbDel').textContent='Tap again to delete';setTimeout(()=>{armed=false;$('#lbDel').textContent='Delete'},3000);return}
+ armed=false;$('#lbDel').textContent='Delete';closeLb();
+ try{const b=writeBatch(fs);b.delete(ref('photos',p.id));b.delete(ref('photoFull',p.id));await b.commit()}catch(e){status("Couldn't delete that photo.")}});
+drawPhotos();
 </script>
 </body></html>
